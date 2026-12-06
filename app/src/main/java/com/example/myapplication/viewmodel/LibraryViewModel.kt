@@ -4,8 +4,12 @@ package com.example.myapplication.viewmodel
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+
 import com.example.myapplication.data.Book
 import com.example.myapplication.data.BookRepository
+import com.example.myapplication.data.LibraryData
+import com.example.myapplication.data.Loan
+
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -24,24 +28,51 @@ enum class BooksStatus {
 // Estado completo da interface
 data class LibraryUiState(
     val booksStatus: BooksStatus = BooksStatus.LOADING,
+
     val books: List<Book> = emptyList(),
+    val loans: List<Loan> = emptyList(),
+
     val errorMessage: String? = null,
+
+    // Estado do cadastro
     val isSavingBook: Boolean = false,
     val saveMessage: String? = null,
-    val saveMessageIsError: Boolean = false
-)
+    val saveMessageIsError: Boolean = false,
 
-// ViewModel da biblioteca
+    // Estado das outras operações
+    val isProcessingOperation: Boolean = false,
+    val operationMessage: String? = null,
+    val operationMessageIsError: Boolean = false
+) {
+
+    // Quantidade total de exemplares
+    val totalCopies: Int
+        get() = books.sumOf { it.totalCopies }
+
+    // Quantidade de exemplares disponíveis
+    val availableCopies: Int
+        get() = books.sumOf { it.availableCopies }
+
+    // Quantidade de exemplares emprestados
+    val borrowedCopies: Int
+        get() = totalCopies - availableCopies
+
+    // Quantidade de empréstimos ativos
+    val activeLoansCount: Int
+        get() = loans.count { it.isActive }
+}
+
+// ViewModel principal da biblioteca
 class LibraryViewModel(
     application: Application
 ) : AndroidViewModel(application) {
 
     private val repository = BookRepository(application)
 
-    // Estado privado que pode ser alterado pelo ViewModel
+    // Estado privado
     private val _uiState = MutableStateFlow(LibraryUiState())
 
-    // Estado público para as telas consultarem
+    // Estado público observado pelas telas
     val uiState: StateFlow<LibraryUiState> =
         _uiState.asStateFlow()
 
@@ -49,7 +80,25 @@ class LibraryViewModel(
         loadBooks()
     }
 
-    // Buscar os livros
+    // Atualiza os dados da interface
+    private fun updateLibraryData(data: LibraryData) {
+        _uiState.update { currentState ->
+            currentState.copy(
+                books = data.books,
+                loans = data.loans,
+
+                booksStatus = if (data.books.isEmpty()) {
+                    BooksStatus.EMPTY
+                } else {
+                    BooksStatus.SUCCESS
+                },
+
+                errorMessage = null
+            )
+        }
+    }
+
+    // CARREGAR LIVROS E EMPRÉSTIMOS
     fun loadBooks() {
         viewModelScope.launch {
 
@@ -61,19 +110,9 @@ class LibraryViewModel(
             }
 
             try {
-                val books = repository.getBooks()
+                val data = repository.getLibraryData()
 
-                _uiState.update {
-                    it.copy(
-                        books = books,
-                        booksStatus = if (books.isEmpty()) {
-                            BooksStatus.EMPTY
-                        } else {
-                            BooksStatus.SUCCESS
-                        },
-                        errorMessage = null
-                    )
-                }
+                updateLibraryData(data)
 
             } catch (e: CancellationException) {
                 throw e
@@ -82,14 +121,15 @@ class LibraryViewModel(
                 _uiState.update {
                     it.copy(
                         booksStatus = BooksStatus.ERROR,
-                        errorMessage = "Não foi possível carregar os livros."
+                        errorMessage =
+                            "Não foi possível carregar os dados da biblioteca."
                     )
                 }
             }
         }
     }
 
-    // Cadastrar um novo livro
+    // CADASTRAR LIVRO
     fun addBook(book: Book) {
         viewModelScope.launch {
 
@@ -102,20 +142,15 @@ class LibraryViewModel(
             }
 
             try {
-                val updatedBooks = repository.addBook(book)
+                val data = repository.addBookAndGetData(book)
+
+                updateLibraryData(data)
 
                 _uiState.update {
                     it.copy(
-                        books = updatedBooks,
-                        booksStatus = if (updatedBooks.isEmpty()) {
-                            BooksStatus.EMPTY
-                        } else {
-                            BooksStatus.SUCCESS
-                        },
                         isSavingBook = false,
                         saveMessage = "Livro cadastrado com sucesso!",
-                        saveMessageIsError = false,
-                        errorMessage = null
+                        saveMessageIsError = false
                     )
                 }
 
@@ -126,7 +161,8 @@ class LibraryViewModel(
                 _uiState.update {
                     it.copy(
                         isSavingBook = false,
-                        saveMessage = "Não foi possível cadastrar o livro.",
+                        saveMessage =
+                            "Não foi possível cadastrar o livro.",
                         saveMessageIsError = true
                     )
                 }
@@ -134,12 +170,163 @@ class LibraryViewModel(
         }
     }
 
-    // Limpar mensagens exibidas na interface
+    // EXCLUIR LIVRO
+
+    // EXCLUIR LIVRO
+    fun deleteBook(
+        bookId: String,
+        onSuccess: () -> Unit = {}
+    ) {
+        viewModelScope.launch {
+
+            _uiState.update {
+                it.copy(
+                    isProcessingOperation = true,
+                    operationMessage = null,
+                    operationMessageIsError = false
+                )
+            }
+
+            try {
+                val data = repository.deleteBook(bookId)
+
+                updateLibraryData(data)
+
+                _uiState.update {
+                    it.copy(
+                        isProcessingOperation = false,
+                        operationMessage = "Livro excluído com sucesso!",
+                        operationMessageIsError = false
+                    )
+                }
+
+                // Executa somente depois da exclusão bem-sucedida
+                onSuccess()
+
+            } catch (e: CancellationException) {
+                throw e
+
+            } catch (e: Exception) {
+                _uiState.update {
+                    it.copy(
+                        isProcessingOperation = false,
+                        operationMessage =
+                            e.message ?: "Não foi possível excluir o livro.",
+                        operationMessageIsError = true
+                    )
+                }
+            }
+        }
+    }
+
+    // REALIZAR EMPRÉSTIMO
+    fun borrowBook(
+        bookId: String,
+        borrowerName: String,
+        dueAtMillis: Long? = null
+    ) {
+        viewModelScope.launch {
+
+            _uiState.update {
+                it.copy(
+                    isProcessingOperation = true,
+                    operationMessage = null,
+                    operationMessageIsError = false
+                )
+            }
+
+            try {
+                val data = repository.borrowBook(
+                    bookId = bookId,
+                    borrowerName = borrowerName,
+                    dueAtMillis = dueAtMillis
+                )
+
+                updateLibraryData(data)
+
+                _uiState.update {
+                    it.copy(
+                        isProcessingOperation = false,
+                        operationMessage =
+                            "Empréstimo realizado com sucesso!",
+                        operationMessageIsError = false
+                    )
+                }
+
+            } catch (e: CancellationException) {
+                throw e
+
+            } catch (e: Exception) {
+                _uiState.update {
+                    it.copy(
+                        isProcessingOperation = false,
+                        operationMessage =
+                            e.message ?: "Não foi possível realizar o empréstimo.",
+                        operationMessageIsError = true
+                    )
+                }
+            }
+        }
+    }
+
+    // REGISTRAR DEVOLUÇÃO
+    fun returnLoan(loanId: String) {
+        viewModelScope.launch {
+
+            _uiState.update {
+                it.copy(
+                    isProcessingOperation = true,
+                    operationMessage = null,
+                    operationMessageIsError = false
+                )
+            }
+
+            try {
+                val data = repository.returnLoan(loanId)
+
+                updateLibraryData(data)
+
+                _uiState.update {
+                    it.copy(
+                        isProcessingOperation = false,
+                        operationMessage =
+                            "Devolução registrada com sucesso!",
+                        operationMessageIsError = false
+                    )
+                }
+
+            } catch (e: CancellationException) {
+                throw e
+
+            } catch (e: Exception) {
+                _uiState.update {
+                    it.copy(
+                        isProcessingOperation = false,
+                        operationMessage =
+                            e.message ?: "Não foi possível registrar a devolução.",
+                        operationMessageIsError = true
+                    )
+                }
+            }
+        }
+    }
+
+    // LIMPAR MENSAGENS DO CADASTRO
     fun clearSaveMessage() {
         _uiState.update {
             it.copy(
                 saveMessage = null,
                 saveMessageIsError = false
+            )
+        }
+    }
+
+    // LIMPAR MENSAGENS DAS OPERAÇÕES
+    fun clearOperationMessage() {
+        _uiState.update {
+            it.copy(
+                operationMessage = null,
+                operationMessageIsError = false
             )
         }
     }

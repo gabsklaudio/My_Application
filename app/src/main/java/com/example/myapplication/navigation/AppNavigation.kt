@@ -4,9 +4,11 @@ package com.example.myapplication.navigation
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.getValue
+
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.compose.runtime.getValue
+
 import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.ui.NavDisplay
 
@@ -15,7 +17,7 @@ import com.example.myapplication.screens.DetailsScreen
 import com.example.myapplication.screens.RegisterScreen
 import com.example.myapplication.viewmodel.LibraryViewModel
 
-// Identifica as três telas do aplicativo
+// Identifica as telas do aplicativo
 private sealed interface LibraryRoute {
 
     data object Home : LibraryRoute
@@ -37,14 +39,14 @@ fun LibraryApp() {
     // Observa as mudanças do estado
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
-    // Pilha de navegação: começa na tela inicial
+    // Pilha de navegação
     val backStack = remember {
         mutableStateListOf<LibraryRoute>(
             LibraryRoute.Home
         )
     }
 
-    // Exibe a tela correspondente à rota atual
+    // Controla a navegação entre as telas
     NavDisplay(
         backStack = backStack,
 
@@ -58,7 +60,7 @@ fun LibraryApp() {
 
             when (route) {
 
-                // Tela inicial: catálogo
+                // TELA INICIAL: CATÁLOGO
                 LibraryRoute.Home -> NavEntry(route) {
 
                     HomeScreen(
@@ -81,25 +83,64 @@ fun LibraryApp() {
                     )
                 }
 
-                // Tela de detalhes
-                is LibraryRoute.Details -> {
+                // TELA DE DETALHES
+                is LibraryRoute.Details -> NavEntry(route) {
 
+                    // Busca o livro usando o estado mais recente
                     val selectedBook = uiState.books.find {
                         it.id == route.bookId
                     }
 
-                    NavEntry(route) {
+                    DetailsScreen(
+                        book = selectedBook,
 
-                        DetailsScreen(
-                            book = selectedBook,
-                            onBack = {
+                        onBack = {
+                            if (backStack.size > 1) {
                                 backStack.removeLastOrNull()
                             }
-                        )
-                    }
+                        },
+
+                        // Histórico de empréstimos
+                        loans = uiState.loans,
+
+                        // Estado das operações
+                        isProcessing = uiState.isProcessingOperation,
+
+                        operationMessage = uiState.operationMessage,
+
+                        operationMessageIsError =
+                            uiState.operationMessageIsError,
+
+                        // Realizar empréstimo
+                        onBorrow = { bookId, borrowerName ->
+                            viewModel.borrowBook(
+                                bookId = bookId,
+                                borrowerName = borrowerName
+                            )
+                        },
+
+                        // Registrar devolução
+                        onReturn = { loanId ->
+                            viewModel.returnLoan(loanId)
+                        },
+
+                        // Excluir livro
+                        onDelete = { bookId ->
+                            viewModel.deleteBook(bookId) {
+                                if (backStack.size > 1) {
+                                    backStack.removeLastOrNull()
+                                }
+                            }
+                        },
+
+                        // Limpar mensagens anteriores
+                        onClearOperationMessage = {
+                            viewModel.clearOperationMessage()
+                        }
+                    )
                 }
 
-                // Tela de cadastro
+                // TELA DE CADASTRO
                 LibraryRoute.Register -> NavEntry(route) {
 
                     RegisterScreen(
@@ -116,7 +157,10 @@ fun LibraryApp() {
 
                         onBack = {
                             viewModel.clearSaveMessage()
-                            backStack.removeLastOrNull()
+
+                            if (backStack.size > 1) {
+                                backStack.removeLastOrNull()
+                            }
                         }
                     )
                 }

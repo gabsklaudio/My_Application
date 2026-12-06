@@ -1,6 +1,7 @@
 
 package com.example.myapplication.screens
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -11,11 +12,16 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.text.style.TextOverflow
+import com.example.myapplication.R
 import com.example.myapplication.data.Book
 import com.example.myapplication.viewmodel.BooksStatus
 import com.example.myapplication.viewmodel.LibraryUiState
@@ -45,7 +51,7 @@ fun HomeScreen(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(top = 28.dp, bottom = 24.dp),
+                .padding(top = 24.dp, bottom = 20.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -53,7 +59,7 @@ fun HomeScreen(
                 modifier = Modifier.weight(1f)
             ) {
                 Text(
-                    text = "BIBLIOTECA HORIZONTE",
+                    text = "BIBLIOTECA DA GABS",
                     color = ForestGreen,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Bold,
@@ -63,11 +69,11 @@ fun HomeScreen(
                 Spacer(modifier = Modifier.height(8.dp))
 
                 Text(
-                    text = "Seu próximo capítulo começa aqui.",
+                    text = "Sua nova história começa aqui.",
                     color = DarkText,
-                    fontSize = 23.sp,
+                    fontSize = 22.sp,
                     fontWeight = FontWeight.Bold,
-                    lineHeight = 29.sp
+                    lineHeight = 28.sp
                 )
             }
 
@@ -80,24 +86,65 @@ fun HomeScreen(
                 ),
                 shape = RoundedCornerShape(12.dp)
             ) {
-                Text(
-                    text = "+ Novo",
-                    fontSize = 13.sp
-                )
+                Text("+ Novo")
             }
         }
 
-        // Quantidade de livros
+        // Resumo da biblioteca
         Text(
-            text = "${uiState.books.size} livros no catálogo",
-            color = Color.Gray,
-            fontSize = 14.sp,
-            modifier = Modifier.padding(bottom = 16.dp)
+            text = "RESUMO DA BIBLIOTECA",
+            color = ForestGreen,
+            fontSize = 11.sp,
+            fontWeight = FontWeight.Bold,
+            letterSpacing = 1.sp
         )
 
-        // Conteúdo conforme o estado da operação
+        Spacer(modifier = Modifier.height(10.dp))
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            SummaryCard(
+                title = "Total",
+                value = uiState.totalCopies,
+                modifier = Modifier.weight(1f)
+            )
+
+            SummaryCard(
+                title = "Disponíveis",
+                value = uiState.availableCopies,
+                modifier = Modifier.weight(1f)
+            )
+
+            SummaryCard(
+                title = "Emprestados",
+                value = uiState.borrowedCopies,
+                modifier = Modifier.weight(1f)
+            )
+        }
+
+        Spacer(modifier = Modifier.height(20.dp))
+
+        // Título do catálogo
+        Text(
+            text = "Catálogo de livros",
+            color = DarkText,
+            fontSize = 20.sp,
+            fontWeight = FontWeight.Bold
+        )
+
+        Text(
+            text = "${uiState.books.size} títulos cadastrados",
+            color = Color.Gray,
+            fontSize = 13.sp,
+            modifier = Modifier.padding(top = 4.dp, bottom = 12.dp)
+        )
+
+        // Estados da operação assíncrona
         when (uiState.booksStatus) {
 
+            // CARREGAMENTO
             BooksStatus.LOADING -> {
                 Column(
                     modifier = Modifier
@@ -106,14 +153,15 @@ fun HomeScreen(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center
                 ) {
-                    CircularProgressIndicator(
-                        color = ForestGreen
-                    )
+                    CircularProgressIndicator(color = ForestGreen)
+
                     Spacer(modifier = Modifier.height(12.dp))
+
                     Text("Carregando livros...")
                 }
             }
 
+            // SUCESSO
             BooksStatus.SUCCESS -> {
                 LazyColumn(
                     modifier = Modifier.weight(1f),
@@ -132,6 +180,7 @@ fun HomeScreen(
                 }
             }
 
+            // LISTA VAZIA
             BooksStatus.EMPTY -> {
                 Column(
                     modifier = Modifier
@@ -141,17 +190,23 @@ fun HomeScreen(
                     verticalArrangement = Arrangement.Center
                 ) {
                     Text("📚", fontSize = 48.sp)
+
                     Spacer(modifier = Modifier.height(12.dp))
+
                     Text(
                         text = "Nenhum livro cadastrado",
                         fontWeight = FontWeight.Bold,
                         color = DarkText
                     )
+
                     Text(
                         text = "Adicione o primeiro livro da biblioteca.",
-                        color = Color.Gray
+                        color = Color.Gray,
+                        textAlign = TextAlign.Center
                     )
+
                     Spacer(modifier = Modifier.height(16.dp))
+
                     Button(
                         onClick = onAddBook,
                         colors = ButtonDefaults.buttonColors(
@@ -163,6 +218,7 @@ fun HomeScreen(
                 }
             }
 
+            // ERRO
             BooksStatus.ERROR -> {
                 Column(
                     modifier = Modifier
@@ -171,12 +227,20 @@ fun HomeScreen(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center
                 ) {
-                    Text("Não foi possível carregar o catálogo.")
+                    Text(
+                        text = "Não foi possível carregar o catálogo.",
+                        color = DarkText,
+                        fontWeight = FontWeight.Bold
+                    )
+
                     Text(
                         text = uiState.errorMessage ?: "Tente novamente.",
-                        color = Color.Gray
+                        color = Color.Gray,
+                        textAlign = TextAlign.Center
                     )
+
                     Spacer(modifier = Modifier.height(16.dp))
+
                     Button(
                         onClick = onRetry,
                         colors = ButtonDefaults.buttonColors(
@@ -187,6 +251,111 @@ fun HomeScreen(
                     }
                 }
             }
+        }
+    }
+}
+
+// Cartão de resumo das quantidades
+@Composable
+private fun SummaryCard(
+    title: String,
+    value: Int,
+    modifier: Modifier = Modifier
+) {
+    Card(
+        modifier = modifier.height(95.dp),
+        shape = RoundedCornerShape(14.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = Color.White
+        )
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(5.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
+        ) {
+            Text(
+                text = value.toString(),
+                color = DarkText,
+                fontSize = 22.sp,
+                fontWeight = FontWeight.Bold
+            )
+
+            Text(
+                text = title,
+                color = Color.Gray,
+                fontSize = 10.sp,
+                textAlign = TextAlign.Center
+            )
+        }
+    }
+}
+
+// Seleciona a capa correta do livro
+@Composable
+private fun BookCover(
+    coverKey: String?,
+    title: String,
+    modifier: Modifier = Modifier
+) {
+
+    // Identifica livros antigos que não possuem coverKey
+    val resolvedCoverKey = coverKey ?: when {
+        title.contains("Senhor dos Anéis", ignoreCase = true) ->
+            "lord_of_the_rings"
+
+        title.contains("Harry Potter", ignoreCase = true) ->
+            "harry_potter"
+
+        title.contains("Pequeno Príncipe", ignoreCase = true) ->
+            "little_prince"
+
+        else -> null
+    }
+
+    // Localiza a imagem no drawable
+    val coverResource = when (resolvedCoverKey) {
+
+        "lord_of_the_rings" ->
+            R.drawable.cover_lord_of_the_rings
+
+        "harry_potter" ->
+            R.drawable.cover_harry_potter
+
+        "little_prince" ->
+            R.drawable.cover_little_prince
+
+        else -> null
+    }
+
+    // Exibe a imagem ou uma capa padrão
+    if (coverResource != null) {
+
+        Image(
+            painter = painterResource(id = coverResource),
+            contentDescription = "Capa de $title",
+            contentScale = ContentScale.Crop,
+            modifier = modifier.clip(
+                RoundedCornerShape(10.dp)
+            )
+        )
+
+    } else {
+
+        Box(
+            modifier = modifier
+                .background(
+                    Color(0xFFE5EDE5),
+                    RoundedCornerShape(10.dp)
+                ),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text = "📖",
+                fontSize = 32.sp
+            )
         }
     }
 }
@@ -210,22 +379,19 @@ fun BookCard(
         )
     ) {
         Row(
-            modifier = Modifier.padding(16.dp),
+            modifier = Modifier.padding(14.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
 
-            // Representação da capa
-            Box(
-                modifier = Modifier
-                    .size(width = 68.dp, height = 92.dp)
-                    .background(
-                        Color(0xFFE5EDE5),
-                        RoundedCornerShape(10.dp)
-                    ),
-                contentAlignment = Alignment.Center
-            ) {
-                Text("📖", fontSize = 31.sp)
-            }
+            // Capa do livro
+            BookCover(
+                coverKey = book.coverKey,
+                title = book.title,
+                modifier = Modifier.size(
+                    width = 76.dp,
+                    height = 108.dp
+                )
+            )
 
             Spacer(modifier = Modifier.width(14.dp))
 
@@ -259,24 +425,29 @@ fun BookCard(
                     fontSize = 12.sp
                 )
 
-                Spacer(modifier = Modifier.height(7.dp))
+                Spacer(modifier = Modifier.height(8.dp))
 
                 Text(
-                    text = if (book.isAvailable) {
-                        "Disponível para empréstimo"
-                    } else {
-                        "Indisponível"
-                    },
-                    color = if (book.isAvailable) {
+                    text = "${book.availableCopies} de ${book.totalCopies} disponíveis",
+                    color = if (book.availableCopies > 0) {
                         ForestGreen
                     } else {
-                        Color(0xFFB45B4A)
+                        Color(0xFFB3261E)
                     },
-                    fontSize = 11.sp,
+                    fontSize = 12.sp,
                     fontWeight = FontWeight.SemiBold
+                )
+
+                Text(
+                    text = if (book.availableCopies > 0) {
+                        "Disponível para empréstimo"
+                    } else {
+                        "Todos emprestados"
+                    },
+                    color = Color.Gray,
+                    fontSize = 10.sp
                 )
             }
         }
     }
 }
-

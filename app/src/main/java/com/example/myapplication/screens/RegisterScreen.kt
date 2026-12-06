@@ -16,6 +16,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+
 import com.example.myapplication.data.Book
 import java.util.UUID
 
@@ -31,14 +32,21 @@ fun RegisterScreen(
     onSaveBook: (Book) -> Unit,
     onBack: () -> Unit
 ) {
+
+    // Campos do formulário
     var title by rememberSaveable { mutableStateOf("") }
     var author by rememberSaveable { mutableStateOf("") }
     var year by rememberSaveable { mutableStateOf("") }
     var category by rememberSaveable { mutableStateOf("") }
     var description by rememberSaveable { mutableStateOf("") }
 
+    // Quantidade de exemplares
+    var copies by rememberSaveable { mutableStateOf("1") }
+
+    // Controle de erros
     var titleError by rememberSaveable { mutableStateOf(false) }
     var yearError by rememberSaveable { mutableStateOf(false) }
+    var copiesError by rememberSaveable { mutableStateOf(false) }
 
     Column(
         modifier = Modifier
@@ -50,6 +58,7 @@ fun RegisterScreen(
             .padding(20.dp)
     ) {
 
+        // Voltar
         TextButton(onClick = onBack) {
             Text(
                 text = "← Voltar ao catálogo",
@@ -165,28 +174,84 @@ fun RegisterScreen(
             maxLines = 5
         )
 
+        Spacer(modifier = Modifier.height(20.dp))
+
+        // Quantidade de exemplares
+        Text(
+            text = "Quantidade de exemplares *",
+            color = DarkText,
+            fontSize = 15.sp,
+            fontWeight = FontWeight.SemiBold
+        )
+
+        Spacer(modifier = Modifier.height(5.dp))
+
+        Text(
+            text = "Informe quantos exemplares deste livro existem na biblioteca.",
+            color = Color.Gray,
+            fontSize = 12.sp
+        )
+
+        Spacer(modifier = Modifier.height(8.dp))
+
+        OutlinedTextField(
+            value = copies,
+            onValueChange = {
+                copies = it.filter { char -> char.isDigit() }
+                copiesError = false
+            },
+            modifier = Modifier.fillMaxWidth(),
+            label = { Text("Exemplares") },
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(
+                keyboardType = KeyboardType.Number
+            ),
+            isError = copiesError,
+            supportingText = {
+                if (copiesError) {
+                    Text("Informe uma quantidade entre 1 e 100.")
+                } else {
+                    Text("Mínimo: 1 exemplar")
+                }
+            }
+        )
+
         Spacer(modifier = Modifier.height(25.dp))
 
         // Botão cadastrar
         Button(
             onClick = {
+
                 val parsedYear = year.toIntOrNull()
+                val parsedCopies = copies.toIntOrNull()
 
                 titleError = title.isBlank()
+
                 yearError = year.isNotBlank() &&
                         (parsedYear == null || parsedYear !in 1..2100)
 
-                if (!titleError && !yearError) {
+                copiesError = parsedCopies == null ||
+                        parsedCopies !in 1..100
+
+                if (!titleError && !yearError && !copiesError) {
+
                     val newBook = Book(
                         id = UUID.randomUUID().toString(),
                         title = title.trim(),
-                        author = author.trim().takeIf { it.isNotBlank() },
+                        author = author.trim()
+                            .takeIf { it.isNotBlank() },
                         publicationYear = parsedYear,
                         description = description.trim()
                             .takeIf { it.isNotBlank() },
                         category = category.trim()
                             .takeIf { it.isNotBlank() },
-                        isAvailable = true
+
+                        // Inicializa a quantidade de exemplares
+                        totalCopies = parsedCopies!!,
+                        availableCopies = parsedCopies,
+
+                        // Livro novo recebe a capa padrão
+                        coverKey = null
                     )
 
                     onSaveBook(newBook)
@@ -201,6 +266,7 @@ fun RegisterScreen(
             ),
             shape = RoundedCornerShape(12.dp)
         ) {
+
             if (isSaving) {
                 CircularProgressIndicator(
                     modifier = Modifier.size(22.dp),
@@ -217,6 +283,7 @@ fun RegisterScreen(
 
         // Feedback do cadastro
         if (saveMessage != null) {
+
             Spacer(modifier = Modifier.height(15.dp))
 
             Text(
