@@ -88,7 +88,9 @@ Para executar o aplicativo, é necessário ter o Android Studio instalado e um d
 2. Abra o Android Studio.
 3. Selecione a opção **Open** e escolha a pasta do projeto.
 4. Aguarde a sincronização do Gradle.
-5. Inicie um emulador Android ou conecte um dispositivo físico.
+   5. Inicie um emulador Android ou conecte um dispositivo físico.
+      Para o emulador, Acesse Tools → Device Manager depois clique em Add a new device ou Create Virtual Device. Escolha o modelo de emulador por exemplo "pixel 10 pro"
+   selecione e finalize a configuração e inicie o emulador.
 6. Clique em **Run** para executar o aplicativo.
 7. Clique no botão power do emulador
 
