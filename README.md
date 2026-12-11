@@ -99,9 +99,101 @@ Para executar o aplicativo, é necessário ter o Android Studio instalado e um d
 - Linguagem: Kotlin
 - Interface: Jetpack Compose
 - SDK mínimo: Android 7.0 (API 24)
-- Compile SDK: 37
+- Compile SDK: 37~~~~
 - Target SDK: 37
 - Versão do Java: 11
+
+## Descrição sob os requisitos
+### 1. Três ou mais telas conectadas, utilizando Jetpack Compose e sem layouts XML
+Localização:
+
+MainActivity.kt  
+navigation/AppNavigation.kt  
+screens/HomeScreen.kt  
+screens/RegisterScreen.kt  
+screens/DetailsScreen.kt    
+
+O aplicativo possui três telas principais: a tela inicial, a tela de cadastro de livros e a tela de detalhes de um livro.  
+As interfaces foram desenvolvidas utilizando Jetpack Compose, por meio de funções anotadas com @Composable, sem a utilização de layouts XML para construir as telas.  
+A navegação entre as telas é realizada pelo arquivo AppNavigation.kt, enquanto o arquivo MainActivity.kt inicia a aplicação e carrega o conteúdo Compose.
+
+### 2. Utilização de LazyColumn
+Localização:  
+screens/HomeScreen.kt  
+
+Foi utilizado o componente LazyColumn na tela inicial para apresentar os livros cadastrados no catálogo.
+Esse componente permite organizar os livros em uma lista vertical e carregar os elementos conforme a necessidade de exibição, evitando a composição de todos os itens de uma só vez.
+
+### 3. Utilização de ViewModel
+Localização:  
+viewmodel/LibraryViewModel.kt  
+
+A classe LibraryViewModel é responsável por gerenciar os dados e os estados da aplicação.  
+Nela são realizadas operações como carregar o catálogo, cadastrar livros, excluir livros, registrar empréstimos e realizar devoluções.  
+O estado da interface é disponibilizado por meio de StateFlow e MutableStateFlow, permitindo que as telas recebam as atualizações dos dados e reflitam as mudanças automaticamente.
+
+### 4. Utilização de operações assíncronas com Coroutines
+Localização:  
+viewmodel/LibraryViewModel.kt  
+data/BookRepository.kt  
+
+Foram utilizadas Kotlin Coroutines para executar operações sem bloquear a interface do aplicativo.
+No LibraryViewModel.kt, o viewModelScope.launch inicia as operações assíncronas.
+
+No BookRepository.kt, as funções utilizam suspend e withContext(Dispatchers.IO) para realizar operações de leitura e gravação dos dados em arquivos sem executar esse trabalho na thread principal. Também foi utilizado Mutex para controlar o acesso simultâneo aos dados.
+
+### 5. Implementação dos estados Loading, Error, Success e Empty List
+Localização:  
+viewmodel/LibraryViewModel.kt  
+screens/HomeScreen.kt
+
+Os estados de carregamento do catálogo foram definidos por meio do enum BooksStatus, localizado no LibraryViewModel.kt.  
+Na tela inicial, o componente when verifica o estado atual e apresenta o conteúdo correspondente. No estado de erro, também existe a possibilidade de tentar carregar os dados novamente.
+
+### 6. Utilização de Navigation 3 em uma única Activity
+Localização:  
+myapplication/MainActivity.kt  
+navigation/AppNavigation.kt  
+app/build.gradle.kts
+
+O aplicativo utiliza Navigation 3 para controlar a navegação entre suas telas, mantendo uma única Activity principal, a MainActivity.
+
+No arquivo AppNavigation.kt, foram definidas as rotas Home, Register e Details, que representam as telas do aplicativo.
+
+O componente NavDisplay é responsável por exibir a tela correspondente à rota atual e controlar a navegação entre elas.  
+As dependências necessárias do Navigation 3 estão declaradas no arquivo app/build.gradle.kts.
+
+### 7.  Utilização de tipos nullable String? e Int?
+Localização:  
+myapplication/data/Book.kt
+
+Na classe Book, foram utilizados tipos nullable para permitir que algumas informações do livro sejam opcionais.  
+
+Exemplos encontrados no código:  
+- author: String?  
+- publicationYear: Int?  
+- description: String?  
+- category: String?  
+- coverKey: String?
+
+O ponto de interrogação "?" indica que essas propriedades podem receber um valor ou null, permitindo cadastrar livros mesmo quando algumas informações não são preenchidas.
+
+### 8. Utilização de kotlinx.serialization
+Localização:  
+data/Book.kt  
+data/Loan.kt  
+data/BookRepository.kt  
+app/build.gradle.kts  
+gradle/libs.versions.toml  
+
+Foi utilizada a biblioteca kotlinx.serialization para converter os objetos Kotlin em JSON e recuperar esses dados posteriormente.
+
+As classes Book e Loan possuem a anotação @Serializable, permitindo a serialização dos seus objetos.
+
+No arquivo BookRepository.kt, foram utilizados Json, encodeToString e decodeFromString para salvar e recuperar as informações dos livros e dos empréstimos.
+
+Os dados são armazenados em arquivos JSON no armazenamento privado da aplicação, permitindo que os registros continuem disponíveis mesmo após fechar e abrir o aplicativo.
+
 
 ## Observações
 

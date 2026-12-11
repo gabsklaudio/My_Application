@@ -46,8 +46,6 @@ fun HomeScreen(
             .navigationBarsPadding()
             .padding(horizontal = 20.dp)
     ) {
-
-        // Cabeçalho
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -65,9 +63,7 @@ fun HomeScreen(
                     fontWeight = FontWeight.Bold,
                     letterSpacing = 2.sp
                 )
-
                 Spacer(modifier = Modifier.height(8.dp))
-
                 Text(
                     text = "Sua nova história começa aqui.",
                     color = DarkText,
@@ -76,9 +72,7 @@ fun HomeScreen(
                     lineHeight = 28.sp
                 )
             }
-
             Spacer(modifier = Modifier.width(8.dp))
-
             Button(
                 onClick = onAddBook,
                 colors = ButtonDefaults.buttonColors(
@@ -86,7 +80,7 @@ fun HomeScreen(
                 ),
                 shape = RoundedCornerShape(12.dp)
             ) {
-                Text("+ Novo")
+                Text("+ CADASTRAR LIVRO")
             }
         }
 
@@ -123,7 +117,6 @@ fun HomeScreen(
                 modifier = Modifier.weight(1f)
             )
         }
-
         Spacer(modifier = Modifier.height(20.dp))
 
         // Título do catálogo
@@ -133,7 +126,6 @@ fun HomeScreen(
             fontSize = 20.sp,
             fontWeight = FontWeight.Bold
         )
-
         Text(
             text = "${uiState.books.size} títulos cadastrados",
             color = Color.Gray,
@@ -141,10 +133,8 @@ fun HomeScreen(
             modifier = Modifier.padding(top = 4.dp, bottom = 12.dp)
         )
 
-        // Estados da operação assíncrona
-        when (uiState.booksStatus) {
+        when (uiState.booksStatus) {   // Estados da operação assíncrona
 
-            // CARREGAMENTO
             BooksStatus.LOADING -> {
                 Column(
                     modifier = Modifier
@@ -160,10 +150,8 @@ fun HomeScreen(
                     Text("Carregando livros...")
                 }
             }
-
-            // SUCESSO
             BooksStatus.SUCCESS -> {
-                LazyColumn(
+                LazyColumn( // exibindo os livros em uma lista vertical
                     modifier = Modifier.weight(1f),
                     contentPadding = PaddingValues(bottom = 24.dp),
                     verticalArrangement = Arrangement.spacedBy(14.dp)
@@ -180,7 +168,6 @@ fun HomeScreen(
                 }
             }
 
-            // LISTA VAZIA
             BooksStatus.EMPTY -> {
                 Column(
                     modifier = Modifier
@@ -192,21 +179,17 @@ fun HomeScreen(
                     Text("📚", fontSize = 48.sp)
 
                     Spacer(modifier = Modifier.height(12.dp))
-
                     Text(
                         text = "Nenhum livro cadastrado",
                         fontWeight = FontWeight.Bold,
                         color = DarkText
                     )
-
                     Text(
                         text = "Adicione o primeiro livro da biblioteca.",
                         color = Color.Gray,
                         textAlign = TextAlign.Center
                     )
-
                     Spacer(modifier = Modifier.height(16.dp))
-
                     Button(
                         onClick = onAddBook,
                         colors = ButtonDefaults.buttonColors(
@@ -217,8 +200,6 @@ fun HomeScreen(
                     }
                 }
             }
-
-            // ERRO
             BooksStatus.ERROR -> {
                 Column(
                     modifier = Modifier
@@ -232,15 +213,12 @@ fun HomeScreen(
                         color = DarkText,
                         fontWeight = FontWeight.Bold
                     )
-
                     Text(
                         text = uiState.errorMessage ?: "Tente novamente.",
                         color = Color.Gray,
                         textAlign = TextAlign.Center
                     )
-
                     Spacer(modifier = Modifier.height(16.dp))
-
                     Button(
                         onClick = onRetry,
                         colors = ButtonDefaults.buttonColors(
@@ -254,7 +232,6 @@ fun HomeScreen(
         }
     }
 }
-
 // Cartão de resumo das quantidades
 @Composable
 private fun SummaryCard(

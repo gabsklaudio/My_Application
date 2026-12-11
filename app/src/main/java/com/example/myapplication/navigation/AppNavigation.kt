@@ -17,13 +17,10 @@ import com.example.myapplication.screens.DetailsScreen
 import com.example.myapplication.screens.RegisterScreen
 import com.example.myapplication.viewmodel.LibraryViewModel
 
-// Identifica as telas do aplicativo
+// Identifica as 3 telas do aplicativo
 private sealed interface LibraryRoute {
-
     data object Home : LibraryRoute
-
     data object Register : LibraryRoute
-
     data class Details(
         val bookId: String
     ) : LibraryRoute
@@ -35,7 +32,6 @@ fun LibraryApp() {
 
     // Obtém o ViewModel da biblioteca
     val viewModel: LibraryViewModel = viewModel()
-
     // Observa as mudanças do estado
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
@@ -45,7 +41,6 @@ fun LibraryApp() {
             LibraryRoute.Home
         )
     }
-
     // Controla a navegação entre as telas
     NavDisplay(
         backStack = backStack,
@@ -55,26 +50,18 @@ fun LibraryApp() {
                 backStack.removeLastOrNull()
             }
         },
-
-        entryProvider = { route ->
-
-            when (route) {
-
+        entryProvider = { route ->  when (route) {
                 // TELA INICIAL: CATÁLOGO
                 LibraryRoute.Home -> NavEntry(route) {
-
                     HomeScreen(
                         uiState = uiState,
-
                         onRetry = {
                             viewModel.loadBooks()
                         },
-
                         onAddBook = {
                             viewModel.clearSaveMessage()
                             backStack.add(LibraryRoute.Register)
                         },
-
                         onBookClick = { book ->
                             backStack.add(
                                 LibraryRoute.Details(book.id)
@@ -82,35 +69,26 @@ fun LibraryApp() {
                         }
                     )
                 }
-
                 // TELA DE DETALHES
                 is LibraryRoute.Details -> NavEntry(route) {
-
                     // Busca o livro usando o estado mais recente
                     val selectedBook = uiState.books.find {
                         it.id == route.bookId
                     }
-
                     DetailsScreen(
                         book = selectedBook,
-
                         onBack = {
                             if (backStack.size > 1) {
                                 backStack.removeLastOrNull()
                             }
                         },
-
                         // Histórico de empréstimos
                         loans = uiState.loans,
-
                         // Estado das operações
                         isProcessing = uiState.isProcessingOperation,
-
                         operationMessage = uiState.operationMessage,
-
                         operationMessageIsError =
                             uiState.operationMessageIsError,
-
                         // Realizar empréstimo
                         onBorrow = { bookId, borrowerName ->
                             viewModel.borrowBook(
@@ -118,12 +96,10 @@ fun LibraryApp() {
                                 borrowerName = borrowerName
                             )
                         },
-
                         // Registrar devolução
                         onReturn = { loanId ->
                             viewModel.returnLoan(loanId)
                         },
-
                         // Excluir livro
                         onDelete = { bookId ->
                             viewModel.deleteBook(bookId) {
@@ -132,32 +108,25 @@ fun LibraryApp() {
                                 }
                             }
                         },
-
                         // Limpar mensagens anteriores
                         onClearOperationMessage = {
                             viewModel.clearOperationMessage()
                         }
                     )
                 }
-
                 // TELA DE CADASTRO
                 LibraryRoute.Register -> NavEntry(route) {
 
                     RegisterScreen(
                         isSaving = uiState.isSavingBook,
-
                         saveMessage = uiState.saveMessage,
-
                         saveMessageIsError =
                             uiState.saveMessageIsError,
-
                         onSaveBook = { book ->
                             viewModel.addBook(book)
                         },
-
                         onBack = {
                             viewModel.clearSaveMessage()
-
                             if (backStack.size > 1) {
                                 backStack.removeLastOrNull()
                             }

@@ -116,60 +116,46 @@ class BookRepository(context: Context) {
             json.encodeToString(loans)
         )
     }
-
     // Retorna todos os dados da biblioteca
-
-    suspend fun getLibraryData(): LibraryData =
+    suspend fun getLibraryData(): LibraryData = // suspend permite que a função seja chaamda em uma coroutine
         withContext(Dispatchers.IO) {
             mutex.withLock {
-
                 // Carrega os dados existentes
                 val loans = readLoans()
                 val books = readBooks()
-
                 // Atualiza os livros antigos sem perder empréstimos
                 val migratedBooks = migrateStandardBooks(
                     books = books,
                     loans = loans
                 )
-
                 LibraryData(
                     books = migratedBooks,
                     loans = loans
                 )
             }
         }
-
-
     // Mantém compatibilidade com a versão anterior do ViewModel
     suspend fun getBooks(): List<Book> {
         return getLibraryData().books
     }
-
     // Cadastra um novo livro
     suspend fun addBook(book: Book): List<Book> {
         return addBookAndGetData(book).books
     }
-
     // Cadastra e retorna todos os dados atualizados
     suspend fun addBookAndGetData(book: Book): LibraryData =
         withContext(Dispatchers.IO) {
             mutex.withLock {
-
                 val books = readBooks()
                 val loans = readLoans()
-
                 val updatedBooks = books + book
-
                 saveBooks(updatedBooks)
-
                 LibraryData(
                     books = updatedBooks,
                     loans = loans
                 )
             }
         }
-
     // Exclui um livro
     suspend fun deleteBook(bookId: String): LibraryData =
         withContext(Dispatchers.IO) {
@@ -177,37 +163,30 @@ class BookRepository(context: Context) {
 
                 val books = readBooks()
                 val loans = readLoans()
-
                 val book = books.find {
                     it.id == bookId
                 } ?: throw IllegalArgumentException(
                     "Livro não encontrado."
                 )
-
                 // Impede excluir livros com empréstimos pendentes
                 val hasActiveLoans = loans.any {
                     it.bookId == bookId && it.isActive
                 }
-
                 if (hasActiveLoans) {
                     throw IllegalStateException(
                         "Não é possível excluir um livro com empréstimos pendentes."
                     )
                 }
-
                 val updatedBooks = books.filterNot {
                     it.id == book.id
                 }
-
                 saveBooks(updatedBooks)
-
                 LibraryData(
                     books = updatedBooks,
                     loans = loans
                 )
             }
         }
-
     // Registra um empréstimo
     suspend fun borrowBook(
         bookId: String,
@@ -220,29 +199,23 @@ class BookRepository(context: Context) {
                 require(borrowerName.isNotBlank()) {
                     "Informe o nome da pessoa que fará o empréstimo."
                 }
-
                 val books = readBooks()
                 val loans = readLoans()
-
                 val bookIndex = books.indexOfFirst {
                     it.id == bookId
                 }
-
                 if (bookIndex == -1) {
                     throw IllegalArgumentException(
                         "Livro não encontrado."
                     )
                 }
-
                 val book = books[bookIndex]
-
                 // Verifica se existe exemplar disponível
                 if (book.availableCopies <= 0) {
                     throw IllegalStateException(
                         "Não existem exemplares disponíveis."
                     )
                 }
-
                 // Cria o registro do empréstimo
                 val newLoan = Loan(
                     id = UUID.randomUUID().toString(),
@@ -252,38 +225,29 @@ class BookRepository(context: Context) {
                     dueAtMillis = dueAtMillis,
                     returnedAtMillis = null
                 )
-
                 // Diminui um exemplar disponível
                 val updatedBook = book.copy(
                     availableCopies = book.availableCopies - 1
                 )
-
                 val updatedBooks = books.toMutableList().apply {
                     this[bookIndex] = updatedBook
                 }
-
                 val updatedLoans = loans + newLoan
-
                 saveBooks(updatedBooks)
                 saveLoans(updatedLoans)
-
                 LibraryData(
                     books = updatedBooks,
                     loans = updatedLoans
                 )
             }
         }
-
     // Migração dos livros padrões cadastrados na versão antiga
     private fun migrateStandardBooks(
         books: List<Book>,
         loans: List<Loan>
     ): List<Book> {
-
         var changed = false
-
         val migratedBooks = books.map { book ->
-
             // Identifica os três livros que já vinham no catálogo
             val standardInfo = when (book.id) {
 
@@ -295,41 +259,31 @@ class BookRepository(context: Context) {
 
                 else -> null
             }
-
             if (standardInfo != null && book.coverKey == null) {
-
                 // Conta os empréstimos que ainda não foram devolvidos
                 val activeLoans = loans.count {
                     it.bookId == book.id && it.isActive
                 }
-
                 val desiredTotal = maxOf(
                     standardInfo.second,
                     activeLoans
                 )
-
                 changed = true
-
                 book.copy(
                     totalCopies = desiredTotal,
                     availableCopies = desiredTotal - activeLoans,
                     coverKey = standardInfo.first
                 )
-
             } else {
                 book
             }
         }
-
         // Salva somente se houve necessidade de migração
         if (changed) {
             saveBooks(migratedBooks)
         }
-
         return migratedBooks
     }
-
-
     // Registra a devolução
     suspend fun returnLoan(loanId: String): LibraryData =
         withContext(Dispatchers.IO) {
@@ -337,30 +291,25 @@ class BookRepository(context: Context) {
 
                 val books = readBooks()
                 val loans = readLoans()
-
                 val loan = loans.find {
                     it.id == loanId
                 } ?: throw IllegalArgumentException(
                     "Empréstimo não encontrado."
                 )
-
                 // Impede devolver duas vezes
                 if (!loan.isActive) {
                     throw IllegalStateException(
                         "Este empréstimo já foi devolvido."
                     )
                 }
-
                 val bookIndex = books.indexOfFirst {
                     it.id == loan.bookId
                 }
-
                 if (bookIndex == -1) {
                     throw IllegalStateException(
                         "Livro vinculado ao empréstimo não encontrado."
                     )
                 }
-
                 val book = books[bookIndex]
 
                 // Devolve um exemplar ao catálogo
@@ -369,11 +318,9 @@ class BookRepository(context: Context) {
                             book.availableCopies + 1
                             ).coerceAtMost(book.totalCopies)
                 )
-
                 val updatedBooks = books.toMutableList().apply {
                     this[bookIndex] = updatedBook
                 }
-
                 // Atualiza a data de devolução
                 val updatedLoans = loans.map { currentLoan ->
                     if (currentLoan.id == loanId) {
@@ -385,10 +332,8 @@ class BookRepository(context: Context) {
                         currentLoan
                     }
                 }
-
                 saveBooks(updatedBooks)
                 saveLoans(updatedLoans)
-
                 LibraryData(
                     books = updatedBooks,
                     loans = updatedLoans

@@ -24,7 +24,6 @@ enum class BooksStatus {
     EMPTY,
     ERROR
 }
-
 // Estado completo da interface
 data class LibraryUiState(
     val booksStatus: BooksStatus = BooksStatus.LOADING,
@@ -79,7 +78,6 @@ class LibraryViewModel(
     init {
         loadBooks()
     }
-
     // Atualiza os dados da interface
     private fun updateLibraryData(data: LibraryData) {
         _uiState.update { currentState ->
@@ -97,26 +95,20 @@ class LibraryViewModel(
             )
         }
     }
-
     // CARREGAR LIVROS E EMPRÉSTIMOS
     fun loadBooks() {
-        viewModelScope.launch {
-
+        viewModelScope.launch { //vai iniciar uma coroutine vinculada ao viewModel (opeçãoa assícrona)
             _uiState.update {
                 it.copy(
                     booksStatus = BooksStatus.LOADING,
                     errorMessage = null
                 )
             }
-
             try {
                 val data = repository.getLibraryData()
-
                 updateLibraryData(data)
-
             } catch (e: CancellationException) {
                 throw e
-
             } catch (e: Exception) {
                 _uiState.update {
                     it.copy(
@@ -128,7 +120,6 @@ class LibraryViewModel(
             }
         }
     }
-
     // CADASTRAR LIVRO
     fun addBook(book: Book) {
         viewModelScope.launch {
@@ -140,12 +131,9 @@ class LibraryViewModel(
                     saveMessageIsError = false
                 )
             }
-
             try {
                 val data = repository.addBookAndGetData(book)
-
                 updateLibraryData(data)
-
                 _uiState.update {
                     it.copy(
                         isSavingBook = false,
@@ -153,7 +141,6 @@ class LibraryViewModel(
                         saveMessageIsError = false
                     )
                 }
-
             } catch (e: CancellationException) {
                 throw e
 
@@ -169,16 +156,11 @@ class LibraryViewModel(
             }
         }
     }
-
-    // EXCLUIR LIVRO
-
-    // EXCLUIR LIVRO
     fun deleteBook(
         bookId: String,
         onSuccess: () -> Unit = {}
     ) {
         viewModelScope.launch {
-
             _uiState.update {
                 it.copy(
                     isProcessingOperation = true,
@@ -186,7 +168,6 @@ class LibraryViewModel(
                     operationMessageIsError = false
                 )
             }
-
             try {
                 val data = repository.deleteBook(bookId)
 
@@ -199,13 +180,10 @@ class LibraryViewModel(
                         operationMessageIsError = false
                     )
                 }
-
-                // Executa somente depois da exclusão bem-sucedida
-                onSuccess()
+                onSuccess()      // vai executar somente depois da exclusão bem-sucedida
 
             } catch (e: CancellationException) {
                 throw e
-
             } catch (e: Exception) {
                 _uiState.update {
                     it.copy(
@@ -218,7 +196,6 @@ class LibraryViewModel(
             }
         }
     }
-
     // REALIZAR EMPRÉSTIMO
     fun borrowBook(
         bookId: String,
@@ -226,7 +203,6 @@ class LibraryViewModel(
         dueAtMillis: Long? = null
     ) {
         viewModelScope.launch {
-
             _uiState.update {
                 it.copy(
                     isProcessingOperation = true,
@@ -234,7 +210,6 @@ class LibraryViewModel(
                     operationMessageIsError = false
                 )
             }
-
             try {
                 val data = repository.borrowBook(
                     bookId = bookId,
@@ -255,7 +230,6 @@ class LibraryViewModel(
 
             } catch (e: CancellationException) {
                 throw e
-
             } catch (e: Exception) {
                 _uiState.update {
                     it.copy(
@@ -268,11 +242,9 @@ class LibraryViewModel(
             }
         }
     }
-
     // REGISTRAR DEVOLUÇÃO
     fun returnLoan(loanId: String) {
         viewModelScope.launch {
-
             _uiState.update {
                 it.copy(
                     isProcessingOperation = true,
@@ -280,7 +252,6 @@ class LibraryViewModel(
                     operationMessageIsError = false
                 )
             }
-
             try {
                 val data = repository.returnLoan(loanId)
 
@@ -310,7 +281,6 @@ class LibraryViewModel(
             }
         }
     }
-
     // LIMPAR MENSAGENS DO CADASTRO
     fun clearSaveMessage() {
         _uiState.update {
@@ -320,7 +290,6 @@ class LibraryViewModel(
             )
         }
     }
-
     // LIMPAR MENSAGENS DAS OPERAÇÕES
     fun clearOperationMessage() {
         _uiState.update {
