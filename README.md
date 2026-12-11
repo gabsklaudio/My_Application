@@ -1,5 +1,4 @@
-# Biblioteca
-
+# Gbarielly Vitoria Claudio - 843644
 Aplicativo de gerenciamento de biblioteca desenvolvido como projeto acadêmico para a disciplina de Programação para Mobile. O objetivo é facilitar o controle de livros, exemplares e empréstimos por meio de uma interface simples e fácil de utilizar.
 
 ## Sobre o projeto
@@ -99,7 +98,7 @@ Para executar o aplicativo, é necessário ter o Android Studio instalado e um d
 - Linguagem: Kotlin
 - Interface: Jetpack Compose
 - SDK mínimo: Android 7.0 (API 24)
-- Compile SDK: 37~~~~
+- Compile SDK: 37
 - Target SDK: 37
 - Versão do Java: 11
 
